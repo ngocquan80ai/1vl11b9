@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 9 - Sự truyền năng lượng của sóng</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@next/dist/vuedraggable.umd.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Hiệu ứng nhấp nháy cho nút Play */
+        .pulse-shadow { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 font-sans text-gray-800 p-4 md:p-8 min-h-screen overflow-x-hidden">
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-slate-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-blue-700 mb-2 uppercase tracking-wide">Bài 9: Sự Truyền Năng Lượng Của Sóng Cơ</h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">Bản chất phân lập giữa Sóng và Phần tử môi trường</p>
+
+        <div class="flex flex-wrap justify-center mb-8 bg-slate-100 p-1 rounded-lg shadow-inner gap-2">
+            <button v-for="tab in tabs" :key="tab.id" @click="selectTab(tab.id)"
+                :class="['px-6 py-3 rounded-md font-semibold text-sm md:text-base transition-all duration-300 whitespace-nowrap',
+                         activeTab === tab.id ? 'bg-blue-600 text-white shadow-md transform scale-105' : 'text-gray-600 hover:bg-blue-100 hover:text-blue-800']">
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <div class="animate-fade-in min-h-[400px]">
+            
+            <div v-show="activeTab === 1">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4 border-l-4 border-blue-500 pl-3">Khởi động: Phân biệt Sóng và Hạt</h2>
+                <p class="mb-6 text-gray-600 bg-blue-50 p-4 rounded-lg border border-blue-100">
+                    <strong>Nhiệm vụ:</strong> Hãy kéo các hiện tượng vật lý dưới đây thả vào đúng nhóm bản chất chuyển động của chúng.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-100 p-4 rounded-xl border-2 border-dashed border-slate-300">
+                        <h3 class="font-bold text-center mb-4 text-slate-600">Kho hiện tượng</h3>
+                        <draggable v-model="poolItems" group="concepts" item-key="id" class="flex flex-col gap-3 min-h-[150px]">
+                            <template #item="{element}">
+                                <div class="p-3 bg-white border border-gray-300 rounded-lg shadow-sm font-medium cursor-pointer hover:shadow-md hover:border-blue-400 transition-all text-sm md:text-base">
+                                    <span v-html="element.name"></span>
+                                </div>
+                            </template>
+                        </draggable>
+                        <p v-if="poolItems.length === 0" class="text-center text-green-600 font-bold mt-4">🎉 Bạn đã phân loại xong!</p>
+                    </div>
+
+                    <div class="flex flex-col gap-4">
+                        <div v-for="zone in conceptZones" :key="zone.id" :class="['p-4 rounded-xl border-2', zone.bgClass]">
+                            <h3 class="font-bold mb-3 text-sm md:text-base">{{ zone.title }}</h3>
+                            <draggable v-model="zone.items" group="concepts" item-key="id" class="flex flex-col gap-2 min-h-[80px] bg-white bg-opacity-60 rounded-lg p-2">
+                                <template #item="{element}">
+                                    <div :class="['p-3 rounded-lg shadow-sm font-medium border-l-4 flex justify-between items-center text-sm', 
+                                                 element.correctZone === zone.id ? 'bg-green-50 border-green-500 text-green-800' : 'bg-red-50 border-red-500 text-red-800']">
+                                        <span v-html="element.name" class="pr-2"></span>
+                                        <span v-if="element.correctZone === zone.id" class="text-green-600 font-bold whitespace-nowrap">✔️ Đúng</span>
+                                        <span v-else class="text-red-600 font-bold text-xs whitespace-nowrap">❌ Sai</span>
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="activeTab === 2">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 border-l-4 border-indigo-500 pl-3">Lý thuyết trọng tâm</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-indigo-100 shadow-sm hover:shadow-md transition-shadow">
+                        <h3 class="text-lg font-bold text-indigo-700 mb-3 uppercase text-sm">1. Bản chất của sự truyền sóng</h3>
+                        <p class="text-gray-700 leading-relaxed text-sm">
+                            Khi sóng lan truyền đến đâu thì các phần tử môi trường ở đó bắt đầu dao động. 
+                            Năng lượng dao động mà các phần tử này có được là do <strong>sóng mang năng lượng của nguồn</strong> truyền đến cho chúng.
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow">
+                        <h3 class="text-lg font-bold text-blue-700 mb-3 uppercase text-sm">2. Ví dụ cơ chế truyền</h3>
+                        <ul class="list-disc pl-5 text-gray-700 space-y-2 text-sm">
+                            <li><strong>Sóng dọc trên lò xo:</strong> Năng lượng được truyền đi bằng sự nén, dãn liên tiếp của các vòng lò xo.</li>
+                            <li><strong>Sóng âm:</strong> Truyền năng lượng thông qua các lớp không khí nén, dãn lan truyền theo mọi hướng.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-amber-50 p-6 rounded-xl border border-amber-200 shadow-sm hover:shadow-md transition-shadow md:col-span-2">
+                        <h3 class="text-lg font-bold text-amber-800 mb-3 uppercase text-sm">3. Sự phân lập giữa Sóng và Phần tử môi trường</h3>
+                        <p class="text-amber-900 leading-relaxed text-sm md:text-base font-medium">
+                            Các phần tử môi trường (như phân tử nước, vòng lò xo, miếng xốp) <strong>chỉ dao động tại chỗ</strong> quanh vị trí cân bằng của nó chứ không chuyển động tịnh tiến theo sóng. 
+                            <br><br>
+                            👉 Điều đó chứng tỏ sóng mang năng lượng đi xa mà <strong>không mang các phần tử vật chất đi theo</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="activeTab === 3">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4 border-l-4 border-teal-500 pl-3">Mô phỏng Động học: Miếng xốp trên mặt sóng</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col gap-6">
+                        <div class="bg-teal-50 p-4 rounded-lg border border-teal-100">
+                            <h4 class="font-bold text-teal-800 mb-2">Bảng điều khiển</h4>
+                            <p class="text-xs text-teal-700 mb-4">Bấm Play để quan sát sự di chuyển ngang của hình ảnh sóng và sự dao động lên xuống tại chỗ của chấm đỏ (miếng xốp).</p>
+                            
+                            <button @click="toggleAnimation" 
+                                :class="['w-full py-3 rounded-lg font-bold text-white transition-all',
+                                        isPlaying ? 'bg-red-500 hover:bg-red-600' : 'bg-emerald-500 hover:bg-emerald-600 pulse-shadow']">
+                                {{ isPlaying ? '⏸ Tạm dừng' : '▶ Bắt đầu truyền sóng' }}
+                            </button>
+                        </div>
+
+                        <div>
+                            <label class="flex justify-between font-bold text-gray-700 mb-2">
+                                <span>Biên độ (Năng lượng)</span>
+                                <span class="text-teal-600">{{ simAmplitude }} cm</span>
+                            </label>
+                            <input type="range" v-model.number="simAmplitude" @input="updateWaveChart" min="1" max="5" step="0.5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-teal-600">
+                            <p class="text-xs text-gray-500 mt-2 italic">* Tăng biên độ, miếng xốp sẽ dao động mạnh hơn tại chỗ.</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-gray-200 shadow-md flex flex-col">
+                        <div class="relative w-full h-72 md:h-96 flex-grow">
+                            <canvas id="animatedWaveChart"></canvas>
+                        </div>
+                        <div class="flex justify-center gap-6 mt-4 text-sm font-medium">
+                            <div class="flex items-center gap-2">
+                                <span class="w-4 h-1 bg-blue-500 block"></span> <span>Hình ảnh sóng (Lan truyền ngang)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 bg-red-500 rounded-full block"></span> <span>Miếng xốp (Dao động lên xuống)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="activeTab === 4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 border-l-4 border-purple-500 pl-3">Khắc phục ngộ nhận - Hiểu bản chất</h2>
+                
+                <div class="space-y-6">
+                    <div v-for="(q, index) in quizData" :key="q.id" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">Câu {{ index + 1 }}: <span class="font-normal" v-html="q.question"></span></h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <button v-for="opt in q.options" :key="opt.key"
+                                @click="selectAnswer(q.id, opt.key)"
+                                :disabled="!!userAnswers[q.id]"
+                                :class="[
+                                    'p-4 rounded-xl border-2 text-left transition-all duration-200',
+                                    !userAnswers[q.id] ? 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/50' : '',
+                                    userAnswers[q.id] === opt.key && opt.key !== q.correctAnswer ? 'border-red-500 bg-red-50 text-red-700' : '',
+                                    userAnswers[q.id] && opt.key === q.correctAnswer ? 'border-green-500 bg-green-50 text-green-800' : '',
+                                    userAnswers[q.id] && userAnswers[q.id] !== opt.key && opt.key !== q.correctAnswer ? 'border-slate-200 opacity-50 bg-slate-50' : ''
+                                ]">
+                                <div class="flex items-start">
+                                    <span class="font-bold mr-3 min-w-[24px]" :class="[
+                                        userAnswers[q.id] === opt.key && opt.key !== q.correctAnswer ? 'text-red-700' : '',
+                                        userAnswers[q.id] && opt.key === q.correctAnswer ? 'text-green-700' : 'text-blue-700'
+                                    ]">{{ opt.key }}.</span>
+                                    <span v-html="opt.text" class="flex-1"></span>
+                                </div>
+                            </button>
+                        </div>
+                        
+                        <div v-if="userAnswers[q.id]" class="mt-4 animate-fade-in">
+                            <div v-if="userAnswers[q.id] === q.correctAnswer" class="p-4 bg-green-50 border border-green-200 rounded-xl flex gap-3 items-start">
+                                <span class="text-green-600 text-xl leading-none">✅</span>
+                                <div>
+                                    <strong class="text-green-800 block mb-1">Đúng bản chất!</strong>
+                                    <span class="text-green-700 text-sm" v-html="getFeedback(q, q.correctAnswer)"></span>
+                                </div>
+                            </div>
+                            <div v-else class="p-4 bg-red-50 border border-red-200 rounded-xl flex gap-3 items-start">
+                                <span class="text-red-600 text-xl leading-none">❌</span>
+                                <div>
+                                    <strong class="text-red-800 block mb-1">Lỗi ngộ nhận!</strong>
+                                    <span class="text-red-700 text-sm" v-html="getFeedback(q, userAnswers[q.id])"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 1, name: '1. Khởi động' },
+                        { id: 2, name: '2. Lý thuyết' },
+                        { id: 3, name: '3. Mô phỏng' },
+                        { id: 4, name: '4. Trắc nghiệm' }
+                    ],
+                    activeTab: 1,
+
+                    // Dữ liệu Tab 1
+                    poolItems: [
+                        { id: 'item_1', name: 'Miếng xốp nhấp nhô tại chỗ trên mặt hồ khi có gợn sóng', correctZone: 'wave_motion' },
+                        { id: 'item_2', name: 'Quả bóng tennis bay từ vợt người giao bóng đến sân đối phương', correctZone: 'particle_motion' },
+                        { id: 'item_3', name: 'Sự nén - dãn lan truyền dọc theo trục của một chiếc lò xo dài', correctZone: 'wave_motion' },
+                        { id: 'item_4', name: 'Mũi tên bay từ cung tên găm vào bia ngắm', correctZone: 'particle_motion' }
+                    ],
+                    conceptZones: [
+                        { id: 'wave_motion', title: 'Chuyển động SÓNG (Chỉ truyền năng lượng)', bgClass: 'bg-blue-50 border-blue-200 text-blue-900', items: [] },
+                        { id: 'particle_motion', title: 'Chuyển động HẠT (Truyền cả vật chất)', bgClass: 'bg-amber-50 border-amber-200 text-amber-900', items: [] }
+                    ],
+
+                    // Dữ liệu Tab 3 (Animation ĐÃ FIX)
+                    myChart: null,
+                    simAmplitude: 3,
+                    isPlaying: false,
+                    time: 0,
+                    lastTime: null,
+                    animationId: null,
+
+                    // Dữ liệu Tab 4
+                    userAnswers: {},
+                    quizData: [
+                        {
+                            id: 1,
+                            question: "Khi một gợn sóng cơ học lan truyền qua một miếng xốp đang nổi trên mặt nước, miếng xốp sẽ chuyển động như thế nào? <br><em class='text-sm text-gray-500'>(Dựa theo hiện tượng SGK trang 33 & 38)</em>",
+                            options: [
+                                { key: 'A', text: "Bị cuốn trôi tịnh tiến theo phương truyền sóng ra xa nguồn.", feedback: "Lỗi ngộ nhận dòng chảy! Sóng cơ không phải là sự chảy của dòng nước. Sóng không cuốn vật chất đi theo nó." },
+                                { key: 'B', text: "Chỉ dao động lên xuống tại chỗ quanh vị trí cân bằng.", feedback: "Tuyệt vời! Miếng xốp đóng vai trò như một phần tử môi trường, nó nhận năng lượng từ sóng để dao động tại chỗ chứ không bị trôi đi." },
+                                { key: 'C', text: "Đứng yên hoàn toàn không chuyển động.", feedback: "Sai bản chất! Sóng mang theo năng lượng, khi truyền tới nó bắt buộc phải truyền năng lượng làm miếng xốp dao động." },
+                                { key: 'D', text: "Chuyển động xoáy tròn liên tục và lan ra xa.", feedback: "Lỗi sai mô hình! Phần tử vật chất môi trường không chuyển động tịnh tiến ra xa." }
+                            ],
+                            correctAnswer: 'B'
+                        },
+                        {
+                            id: 2,
+                            question: "Đặc điểm nào sau đây là điểm khác biệt căn bản nhất giữa chuyển động của sóng và chuyển động của hạt vật chất? <br><em class='text-sm text-gray-500'>(Dựa theo kết luận SGK trang 40)</em>",
+                            options: [
+                                { key: 'A', text: "Sóng mang năng lượng đi xa mà không mang các phần tử vật chất đi cùng.", feedback: "Chính xác! Đây là kết luận cốt lõi của bài học. Hạt chuyển động mang theo cả khối lượng của nó, còn sóng chỉ truyền trạng thái dao động (năng lượng)." },
+                                { key: 'B', text: "Sóng luôn chuyển động chậm hơn hạt vật chất.", feedback: "Lỗi suy luận! Không có quy luật cố định nào để so sánh tốc độ chung chung như vậy." },
+                                { key: 'C', text: "Sóng mang cả năng lượng và các phần tử vật chất đi rất xa.", feedback: "Lỗi ngộ nhận bản chất truyền sóng! Môi trường đàn hồi (nước, lò xo) không bị dịch chuyển tịnh tiến." },
+                                { key: 'D', text: "Chuyển động của hạt có mang năng lượng còn sóng thì không.", feedback: "Lỗi sai lý thuyết! Sóng sinh ra chính là một quá trình truyền năng lượng." }
+                            ],
+                            correctAnswer: 'A'
+                        },
+                        {
+                            id: 3,
+                            question: "Đối với sóng dọc truyền trên một chiếc lò xo dài, năng lượng dao động được truyền đi xa thông qua cơ chế nào sau đây? <br><em class='text-sm text-gray-500'>(Trích SGK trang 38)</em>",
+                            options: [
+                                { key: 'A', text: "Sự tịnh tiến của toàn bộ chiếc lò xo về phía trước.", feedback: "Lỗi sai hiện tượng! Nếu cả lò xo bay về phía trước thì đó là ném một vật (hạt), không phải truyền sóng." },
+                                { key: 'B', text: "Các vòng lò xo đứt gãy và bắn đi xa.", feedback: "Lỗi phi logic! Sóng cơ là những biến dạng trong giới hạn đàn hồi của môi trường." },
+                                { key: 'C', text: "Sự nén, dãn liên tiếp của các vòng lò xo.", feedback: "Chính xác! Lực đàn hồi giữa các vòng lò xo làm cho biến dạng nén - dãn (chứa năng lượng) lan truyền dọc theo trục lò xo." },
+                                { key: 'D', text: "Sự uốn cong lên xuống của các vòng lò xo.", feedback: "Lỗi nhầm loại sóng! Uốn cong lên xuống là mô tả của sóng ngang, còn lò xo nén dãn là sóng dọc." }
+                            ],
+                            correctAnswer: 'C'
+                        },
+                        {
+                            id: 4,
+                            question: "Khi bạn nghe thấy âm thanh từ một chiếc loa truyền đến tai mình, điều gì đã thực sự di chuyển từ loa đến tai bạn? <br><em class='text-sm text-gray-500'>(Dựa theo giải thích SGK trang 38)</em>",
+                            options: [
+                                { key: 'A', text: "Các phân tử không khí ở sát màng loa bay thẳng vào tai.", feedback: "Lỗi ngộ nhận dòng khí! Sóng âm không tạo ra luồng gió. Phân tử khí ở gần loa chỉ dao động tại chỗ." },
+                                { key: 'B', text: "Chỉ có năng lượng dao động được truyền qua các lớp không khí.", feedback: "Hoàn toàn đúng! Màng loa dao động truyền năng lượng tạo ra sự nén dãn, năng lượng này lan truyền đến màng nhĩ của tai." },
+                                { key: 'C', text: "Màng loa bức xạ ra các hạt vật chất nhỏ li ti bay vào tai.", feedback: "Lỗi sai mô hình! Âm thanh là sóng cơ học truyền trong không khí, không phải bức xạ hạt." },
+                                { key: 'D', text: "Các lớp không khí tịnh tiến theo một chiều từ loa đến tai.", feedback: "Lỗi ngộ nhận sự dịch chuyển! Các lớp không khí chỉ dao động qua lại quanh vị trí cân bằng để truyền trạng thái nén dãn." }
+                            ],
+                            correctAnswer: 'B'
+                        }
+                    ]
+                };
+            },
+            methods: {
+                selectTab(tabId) {
+                    this.activeTab = tabId;
+                    if (tabId !== 3 && this.isPlaying) {
+                        this.toggleAnimation();
+                    }
+                    this.triggerMathJax();
+                },
+                selectAnswer(questionId, answerKey) {
+                    if (!this.userAnswers[questionId]) {
+                        this.userAnswers[questionId] = answerKey;
+                        this.triggerMathJax();
+                    }
+                },
+                getFeedback(question, answerKey) {
+                    const opt = question.options.find(o => o.key === answerKey);
+                    return opt ? opt.feedback : '';
+                },
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+                            MathJax.typesetPromise().catch((err) => console.log('MathJax Error:', err));
+                        }
+                    });
+                },
+
+                // --- CHART.JS VÀ ANIMATION LOGIC ---
+                generateWaveData() {
+                    const data = [];
+                    // Đảm bảo this.time luôn là số hợp lệ. Nếu undefined thì gán bằng 0
+                    const t = isNaN(this.time) ? 0 : this.time;
+                    for (let x = 0; x <= 60; x += 0.5) {
+                        data.push({ x: x, y: this.simAmplitude * Math.sin(0.3 * x - t * 2) });
+                    }
+                    return data;
+                },
+                generateParticleData() {
+                    const fixedX = 30;
+                    const t = isNaN(this.time) ? 0 : this.time;
+                    const y = this.simAmplitude * Math.sin(0.3 * fixedX - t * 2);
+                    return [{ x: fixedX, y: y }];
+                },
+                initWaveChart() {
+                    const canvas = document.getElementById('animatedWaveChart');
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    
+                    this.myChart = Vue.markRaw(new Chart(ctx, {
+                        type: 'scatter',
+                        data: {
+                            datasets: [
+                                {
+                                    label: 'Sóng lan truyền',
+                                    data: this.generateWaveData(),
+                                    showLine: true,
+                                    borderColor: '#3b82f6', 
+                                    borderWidth: 3,
+                                    pointRadius: 0,
+                                    tension: 0.4
+                                },
+                                {
+                                    label: 'Miếng xốp',
+                                    data: this.generateParticleData(),
+                                    backgroundColor: '#ef4444', 
+                                    borderColor: '#b91c1c',
+                                    pointRadius: 10,
+                                    pointHoverRadius: 12
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: false, 
+                            scales: {
+                                x: {
+                                    type: 'linear', min: 0, max: 60,
+                                    title: { display: true, text: 'Phương truyền sóng (x)', font: { weight: 'bold' } },
+                                    grid: { display: false }
+                                },
+                                y: {
+                                    type: 'linear', min: -6, max: 6,
+                                    title: { display: true, text: 'Li độ phần tử (y)', font: { weight: 'bold' } },
+                                    grid: { color: 'rgba(0,0,0,0.05)' }
+                                }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { enabled: false }
+                            }
+                        }
+                    }));
+                },
+                updateWaveChart() {
+                    if (!this.myChart) return;
+                    this.myChart.data.datasets[0].data = this.generateWaveData();
+                    this.myChart.data.datasets[1].data = this.generateParticleData();
+                    this.myChart.update('none'); 
+                },
+                toggleAnimation() {
+                    this.isPlaying = !this.isPlaying;
+                    if (this.isPlaying) {
+                        this.lastTime = performance.now();
+                        // Dùng arrow function để giữ đúng ngữ cảnh (this)
+                        this.animationId = requestAnimationFrame((t) => this.animate(t));
+                    } else {
+                        cancelAnimationFrame(this.animationId);
+                    }
+                },
+                animate(currentTime) {
+                    if (!this.isPlaying) return;
+                    
+                    if (!this.lastTime) this.lastTime = currentTime;
+                    // Tính độ trễ (delta time) theo giây
+                    const dt = (currentTime - this.lastTime) / 1000; 
+                    this.lastTime = currentTime;
+                    
+                    // Cộng dồn thời gian để vẽ sóng tịnh tiến
+                    this.time += dt;
+                    this.updateWaveChart();
+                    
+                    // Gọi đệ quy khung hình tiếp theo (Vẫn dùng Arrow function)
+                    this.animationId = requestAnimationFrame((t) => this.animate(t));
+                }
+            },
+            mounted() {
+                this.initWaveChart();
+                this.triggerMathJax();
+            },
+            beforeUnmount() {
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                }
+            },
+            updated() {
+                this.triggerMathJax();
+            }
+        });
+
+        app.component('draggable', window.vuedraggable);
+        app.mount('#app');
+    </script>
+</body>
+</html>
